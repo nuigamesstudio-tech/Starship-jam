@@ -1,6 +1,8 @@
 # Starship Jam — Paquete listo para YouTube Playables
 
-Juego de puzzle espacial de **50 niveles progresivos** diseñado y empaquetado para **YouTube Playables**, con peso ultraligero (~32 KB comprimido en `.zip`), cero dependencias externas y cumplimiento estricto de CSP.
+Juego de puzzle espacial de **50 niveles progresivos** diseñado y empaquetado para **YouTube Playables**, con peso ultraligero (~47 KB comprimido en `.zip`), 8 idiomas (`en`, `es`, `pt`, `fr`, `de`, `it`, `ja`, `ko`), cero dependencias externas y cumplimiento estricto de CSP.
+
+- **Demo pública (GitHub Pages):** https://nuigamesstudio-tech.github.io/Starship-jam/
 
 ## Paquete listo para subir
 
