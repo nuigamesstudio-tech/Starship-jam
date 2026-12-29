@@ -214,9 +214,25 @@ function getDifficultyProfile(levelNum) {
 }
 
 function generateLevel(levelIndex) {
+  // Retry with deterministic sub-seeds until a 100% strict, zero-ad, 4-bay playthrough succeeds!
+  for (let variant = 0; variant < 60; variant++) {
+    const candidate = generateLevelCandidate(levelIndex, variant);
+    const sim = simulateVerifiedQueue(candidate, levelIndex);
+    if (sim.ok) {
+      candidate.verifiedQueue = sim.queue;
+      return candidate;
+    }
+  }
+  // Ultimate fallback (should never be reached)
+  const fallback = generateLevelCandidate(levelIndex, 999);
+  fallback.verifiedQueue = simulateVerifiedQueue(fallback, levelIndex).queue;
+  return fallback;
+}
+
+function generateLevelCandidate(levelIndex, variant = 0) {
   const levelNum = levelIndex + 1;
   const prof = getDifficultyProfile(levelNum);
-  const rng = mulberry32(8191 * levelNum + 274913);
+  const rng = mulberry32(8191 * levelNum + 274913 + variant * 104729);
   const { cols, rows } = prof;
   const paletteSlice = COLOR_KEYS.slice(0, prof.colors);
 
@@ -272,13 +288,14 @@ function generateLevel(levelIndex) {
     for (const cell of cells) occupied[cell.r][cell.c] = true;
   }
 
-  // 3. Place Laser Gates + Key Switch ships (verified 100% solvable!)
+  // 3. Place Laser Gates + Key Switch ships (never in a tunnel's vertical lane!)
+  const tunnelCols = new Set(tunnels.map((t) => t.c));
   if (prof.gateCount > 0) {
     let placedGates = 0;
     const emptyCells = [];
     for (let r = 1; r < rows - 1; r++) {
       for (let c = 1; c < cols - 1; c++) {
-        if (!occupied[r][c]) emptyCells.push({ c, r });
+        if (!occupied[r][c] && !tunnelCols.has(c)) emptyCells.push({ c, r });
       }
     }
     for (let i = emptyCells.length - 1; i > 0; i--) {
@@ -374,31 +391,40 @@ function generateLevel(levelIndex) {
 export const LEVELS = Array.from({ length: TOTAL_LEVELS }, (_, idx) => generateLevel(idx));
 
 /**
- * Build a mathematically guaranteed 4-bay (zero-ad) solvable passenger queue
- * respecting tunnels, cryo-ice, and laser gates!
+ * Strict 4-bay, zero-ad, zero-safety-valve playthrough simulator.
+ * Returns { ok: true, queue } ONLY if every single ship (initial + tunnel),
+ * every frozen ship, and every laser gate clears cleanly with exact seat parity!
  */
-export function buildQueueForLevel(levelDef, levelIndex) {
+function simulateVerifiedQueue(levelDef, levelIndex) {
   const levelNum = levelIndex + 1;
   const rng = mulberry32(104729 + levelIndex * 7919);
   const { cols, rows } = levelDef;
 
-  let simShips = levelDef.ships.map((s, idx) => ({
-    id: idx,
-    c: s.c,
-    r: s.r,
-    len: s.len,
-    dir: s.dir,
-    color: s.color,
-    seats: seatsForLength(s.len),
-    ice: s.ice || 0,
-    keyId: s.keyId || 0,
-  }));
+  let expectedSeats = 0;
+  let simShips = levelDef.ships.map((s, idx) => {
+    const seats = seatsForLength(s.len);
+    expectedSeats += seats;
+    return {
+      id: idx,
+      c: s.c,
+      r: s.r,
+      len: s.len,
+      dir: s.dir,
+      color: s.color,
+      seats,
+      ice: s.ice || 0,
+      keyId: s.keyId || 0,
+    };
+  });
 
   const simTunnels = (levelDef.tunnels || []).map((t) => ({
     c: t.c,
     r: t.r,
     dir: t.dir,
-    ships: t.ships.map((ts) => ({ ...ts })),
+    ships: t.ships.map((ts) => {
+      expectedSeats += seatsForLength(ts.len);
+      return { ...ts };
+    }),
   }));
 
   const activeGates = new Set((levelDef.gates || []).map((g) => g.keyId));
@@ -514,11 +540,24 @@ export function buildQueueForLevel(levelDef, levelIndex) {
       for (let k = 0; k < count; k++) queue.push(d.color);
       d.remaining -= count;
       if (d.remaining <= 0) dock.splice(dIdx, 1);
-    } else if (exitables.length === 0 && simShips.length > 0) {
-      activeGates.clear();
-      for (const s of simShips) s.ice = 0;
+    } else {
+      // Deadlock detected! Reject this board candidate cleanly (NO safety valve!)
+      return { ok: false, queue };
     }
   }
 
-  return queue;
+  const allClear =
+    simShips.length === 0 &&
+    dock.length === 0 &&
+    simTunnels.every((t) => t.ships.length === 0) &&
+    queue.length === expectedSeats;
+
+  return { ok: allClear, queue };
+}
+
+export function buildQueueForLevel(levelDef, levelIndex) {
+  if (Array.isArray(levelDef.verifiedQueue)) {
+    return levelDef.verifiedQueue.slice();
+  }
+  return simulateVerifiedQueue(levelDef, levelIndex).queue;
 }
