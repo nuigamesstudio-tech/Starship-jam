@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Starship Jam: Space Puzzle</title>
+  <!-- Official YouTube Playables SDK: MUST load before any game code -->
+  <script src="https://www.youtube.com/game_api/v1"></script>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div id="app">
+    <div id="game-shell">
+      <!-- Top Bar -->
+      <header id="top-bar" class="hidden" aria-label="Barra superior">
+        <div class="bar-left">
+          <button id="btn-levels" class="circle-btn" title="Niveles" aria-label="Niveles">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+              <rect x="6" y="5" width="4.2" height="14" rx="2.1" />
+              <rect x="13.8" y="5" width="4.2" height="14" rx="2.1" />
+            </svg>
+          </button>
+          <div class="counter-pill" title="Extraterrestres y astronautas esperando">
+            <svg class="astro-icon" viewBox="0 0 28 28" width="22" height="22">
+              <line x1="9" y1="7" x2="6" y2="2" stroke="#4ade80" stroke-width="2.2" stroke-linecap="round" />
+              <circle cx="6" cy="2" r="2" fill="#86efac" />
+              <line x1="19" y1="7" x2="22" y2="2" stroke="#4ade80" stroke-width="2.2" stroke-linecap="round" />
+              <circle cx="22" cy="2" r="2" fill="#86efac" />
+              <circle cx="14" cy="15" r="10" fill="#4ade80" stroke="#14532d" stroke-width="1.8" />
+              <ellipse cx="10.5" cy="14" rx="2.3" ry="3.2" fill="#0f172a" />
+              <ellipse cx="17.5" cy="14" rx="2.3" ry="3.2" fill="#0f172a" />
+              <circle cx="9.8" cy="13" r="0.9" fill="#fff" />
+              <circle cx="16.8" cy="13" r="0.9" fill="#fff" />
+              <path d="M11 19.5q3 2 6 0" fill="none" stroke="#14532d" stroke-width="1.6" stroke-linecap="round" />
+            </svg>
+            <strong id="hud-remaining">0</strong>
+          </div>
+          <div id="hud-timer" class="timer-pill hidden" title="Nivel Contrarreloj">⏱ 01:00</div>
+        </div>
+
+        <div class="bar-right">
+          <button id="btn-skins" class="score-pill" title="Tienda de skins de naves" aria-label="Skins de naves">
+            <span class="star-gold">★</span>
+            <strong id="hud-score">0</strong>
+            <span class="skin-tag">SKINS</span>
+          </button>
+          <div id="hud-level" class="level-badge">Niv. 1</div>
+          <button id="btn-audio" class="circle-btn" title="Sonido" aria-label="Sonido">
+            <svg id="icon-sound-on" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" />
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+              <path d="M18.8 5.6a9 9 0 0 1 0 12.8" />
+            </svg>
+            <svg id="icon-sound-off" class="hidden" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" />
+              <line x1="22" y1="9" x2="16" y2="15" />
+              <line x1="16" y1="9" x2="22" y2="15" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Main Game Canvas -->
+      <div id="canvas-wrap">
+        <canvas id="game-canvas" aria-label="Starship Jam Space Puzzle"></canvas>
+        <div id="combo-badge" class="combo-badge hidden">COMBO ×2</div>
+        <div id="mode-banner" class="mode-banner hidden" data-i18n="rescueBanner">Tap any ship to rescue it</div>
+      </div>
+
+      <!-- Bottom Boosters Bar (YouTube Rewarded Ads) -->
+      <footer id="booster-bar" class="hidden" aria-label="Potenciadores">
+        <button id="btn-shuffle" class="booster-btn" title="Mezclar colores de naves">
+          <span class="booster-ad">
+            <svg viewBox="0 0 16 16" width="10" height="10" fill="currentColor"><polygon points="4,2 14,8 4,14"/></svg>
+          </span>
+          <svg class="booster-svg" viewBox="0 0 48 48" width="34" height="34">
+            <defs>
+              <linearGradient id="g-shuf" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#fde047" />
+                <stop offset="100%" stop-color="#f97316" />
+              </linearGradient>
+            </defs>
+            <path d="M11 22A13 13 0 0 1 34 14l4-4v12H26l4-4a8 8 0 0 0-14 4z" fill="url(#g-shuf)" stroke="#7c2d12" stroke-width="2.2" stroke-linejoin="round"/>
+            <path d="M37 26A13 13 0 0 1 14 34l-4 4V26h12l-4 4a8 8 0 0 0 14-4z" fill="url(#g-shuf)" stroke="#7c2d12" stroke-width="2.2" stroke-linejoin="round"/>
+          </svg>
+          <span class="booster-label" data-i18n="shuffle">Shuffle</span>
+        </button>
+
+        <button id="btn-rescue" class="booster-btn" title="Extraer cualquier nave bloqueada">
+          <span class="booster-ad">
+            <svg viewBox="0 0 16 16" width="10" height="10" fill="currentColor"><polygon points="4,2 14,8 4,14"/></svg>
+          </span>
+          <svg class="booster-svg" viewBox="0 0 48 48" width="34" height="34">
+            <defs>
+              <linearGradient id="g-ufo" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#67e8f9" />
+                <stop offset="100%" stop-color="#0284c7" />
+              </linearGradient>
+            </defs>
+            <polygon points="18,30 30,30 36,44 12,44" fill="#4ade80" opacity="0.55" />
+            <ellipse cx="24" cy="24" rx="17" ry="7" fill="url(#g-ufo)" stroke="#0c4a6e" stroke-width="2.2" />
+            <path d="M15 22a9 9 0 0 1 18 0z" fill="#e0f2fe" stroke="#0c4a6e" stroke-width="2.2" />
+            <circle cx="15" cy="25" r="2" fill="#fde047" />
+            <circle cx="24" cy="26.5" r="2" fill="#fde047" />
+            <circle cx="33" cy="25" r="2" fill="#fde047" />
+          </svg>
+          <span class="booster-label" data-i18n="rescue">Rescue</span>
+        </button>
+      </footer>
+    </div>
+
+    <!-- Start Overlay (Stitch Cosmic Hangar Start Screen) -->
+    <section id="screen-start" class="overlay start-overlay">
+      <div class="card start-screen-card">
+        <div class="start-brand">
+          <span class="status-pill"><span class="status-dot"></span><span data-i18n="spacePuzzle">SPACE PUZZLE</span></span>
+          <h1>STARSHIP JAM</h1>
+          <p class="subtitle" data-i18n="startSubtitle">Clear the orbital hangar by sending ships to the dock so matching aliens and astronauts can board.</p>
+        </div>
+
+        <div class="start-hero-bay">
+          <span class="corner tl"></span>
+          <span class="corner tr"></span>
+          <span class="corner bl"></span>
+          <span class="corner br"></span>
+          <div class="start-hero-svg">
+            <svg viewBox="0 0 320 200" aria-label="Nave espacial junto a alienígenas y astronautas">
+              <defs>
+                <linearGradient id="start-ship-hull" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#F8FAFC"/>
+                  <stop offset="60%" stop-color="#CBD5E1"/>
+                  <stop offset="100%" stop-color="#94A3B8"/>
+                </linearGradient>
+                <linearGradient id="start-ship-wing" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stop-color="#60A5FA"/>
+                  <stop offset="100%" stop-color="#2563EB"/>
+                </linearGradient>
+                <radialGradient id="start-canopy" cx="40%" cy="35%" r="65%">
+                  <stop offset="0%" stop-color="#A5F3FC"/>
+                  <stop offset="60%" stop-color="#38BDF8"/>
+                  <stop offset="100%" stop-color="#0284C7"/>
+                </radialGradient>
+              </defs>
+              <circle cx="32" cy="28" r="2" fill="#FFBE0B"/>
+              <circle cx="288" cy="34" r="2.5" fill="#ADC6FF"/>
+              <circle cx="54" cy="166" r="1.8" fill="#2EE6A6"/>
+              <circle cx="272" cy="158" r="2" fill="#FFBE0B"/>
+              <path d="M294 74 L297 80 L303 83 L297 86 L294 92 L291 86 L285 83 L291 80 Z" fill="#FFBE0B"/>
+              <path d="M26 88 L28 92 L32 94 L28 96 L26 100 L24 96 L20 94 L24 92 Z" fill="#2EE6A6"/>
+              <ellipse cx="160" cy="168" rx="126" ry="18" fill="#131C2B" stroke="#4C8EFF" stroke-opacity="0.45" stroke-width="1.5"/>
+              <ellipse cx="160" cy="168" rx="92" ry="11" fill="#060E1D" stroke="#2EE6A6" stroke-opacity="0.4" stroke-width="1" stroke-dasharray="6 4"/>
+              <g transform="translate(56, 108)">
+                <ellipse cx="22" cy="52" rx="16" ry="5" fill="#060E1D" fill-opacity="0.6"/>
+                <line x1="22" y1="6" x2="22" y2="16" stroke="#84CC16" stroke-width="2.5" stroke-linecap="round"/>
+                <circle cx="22" cy="5" r="3.5" fill="#FFBE0B"/>
+                <rect x="6" y="15" width="32" height="36" rx="16" fill="#84CC16" stroke="#BEF264" stroke-width="1.5"/>
+                <circle cx="14" cy="29" r="3.2" fill="#0F172A"/>
+                <circle cx="22" cy="26" r="3.2" fill="#0F172A"/>
+                <circle cx="30" cy="29" r="3.2" fill="#0F172A"/>
+                <circle cx="13.2" cy="28" r="1" fill="#FFFFFF"/>
+                <circle cx="21.2" cy="25" r="1" fill="#FFFFFF"/>
+                <circle cx="29.2" cy="28" r="1" fill="#FFFFFF"/>
+                <path d="M16 38 Q22 43 28 38" fill="none" stroke="#0F172A" stroke-width="2" stroke-linecap="round"/>
+              </g>
+              <g transform="translate(220, 106)">
+                <ellipse cx="22" cy="54" rx="16" ry="5" fill="#060E1D" fill-opacity="0.6"/>
+                <rect x="2" y="24" width="10" height="22" rx="4" fill="#E11D48"/>
+                <rect x="7" y="18" width="30" height="34" rx="13" fill="#FB7185" stroke="#FDA4AF" stroke-width="1.5"/>
+                <rect x="11" y="10" width="24" height="20" rx="10" fill="#1E293B" stroke="#F8FAFC" stroke-width="2"/>
+                <ellipse cx="19" cy="19" rx="4" ry="2.2" fill="#38BDF8" fill-opacity="0.7"/>
+                <circle cx="20" cy="21" r="1.8" fill="#FFFFFF"/>
+                <circle cx="28" cy="21" r="1.8" fill="#FFFFFF"/>
+              </g>
+              <g transform="translate(95, 16)">
+                <path d="M46 116 L52 142 L58 116 Z" fill="#FFBE0B"/>
+                <path d="M72 116 L78 142 L84 116 Z" fill="#FFBE0B"/>
+                <path d="M49 116 L52 132 L55 116 Z" fill="#FFFFFF"/>
+                <path d="M75 116 L78 132 L81 116 Z" fill="#FFFFFF"/>
+                <path d="M36 62 L6 106 L40 110 Z" fill="url(#start-ship-wing)" stroke="#93C5FD" stroke-width="2"/>
+                <path d="M94 62 L124 106 L90 110 Z" fill="url(#start-ship-wing)" stroke="#93C5FD" stroke-width="2"/>
+                <path d="M65 10 C86 30 92 64 88 112 L42 112 C38 64 44 30 65 10 Z" fill="url(#start-ship-hull)" stroke="#E2E8F0" stroke-width="2"/>
+                <path d="M65 10 C73 19 77 28 79 38 L51 38 C53 28 57 19 65 10 Z" fill="#3B82F6"/>
+                <ellipse cx="65" cy="64" rx="14" ry="20" fill="url(#start-canopy)" stroke="#E0F2FE" stroke-width="2"/>
+                <circle cx="65" cy="66" r="8" fill="#FDE047"/>
+                <circle cx="62" cy="64" r="1.8" fill="#0F172A"/>
+                <circle cx="68" cy="64" r="1.8" fill="#0F172A"/>
+                <ellipse cx="59" cy="54" rx="4" ry="7" transform="rotate(-18 59 54)" fill="#FFFFFF" fill-opacity="0.55"/>
+                <rect x="44" y="110" width="16" height="8" rx="3" fill="#334155" stroke="#64748B" stroke-width="1"/>
+                <rect x="70" y="110" width="16" height="8" rx="3" fill="#334155" stroke="#64748B" stroke-width="1"/>
+              </g>
+            </svg>
+          </div>
+        </div>
+
+        <div class="tips-row">
+          <div class="tip-box">
+            <span class="tip-dot dot-cyan">↑</span>
+            <small data-i18n="tipTap">Tap clear ships</small>
+          </div>
+          <div class="tip-box">
+            <span class="tip-dot dot-ice">❄</span>
+            <small data-i18n="tipIce">Thaw by launching ships</small>
+          </div>
+          <div class="tip-box">
+            <span class="tip-dot dot-gold">▶</span>
+            <small data-i18n="tipAds">AD Boosters</small>
+          </div>
+        </div>
+        <div class="actions-stack">
+          <button id="btn-play" class="primary-btn" data-i18n="play">PLAY</button>
+          <button id="btn-start-skins" class="gold-outline-btn">★ Skins Shop (0 pts)</button>
+        </div>
+        <div class="meta-row">
+          <span id="start-progress">Nivel 1 / 50</span>
+          <span id="sdk-status-pill" class="sdk-pill">YouTube SDK</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Level Select Overlay -->
+    <section id="screen-levels" class="overlay hidden">
+      <div class="card levels-card">
+        <div class="card-header">
+          <h2 data-i18n="selectLevel">SELECT LEVEL</h2>
+          <button id="btn-close-levels" class="close-btn" aria-label="Close">✕</button>
+        </div>
+        <div id="levels-grid" class="levels-grid"></div>
+        <button id="btn-restart-from-menu" class="ghost-btn restart-menu-btn" data-i18n="restartLevel">Restart current level</button>
+      </div>
+    </section>
+
+    <!-- Win Overlay (Stitch Cosmic Hangar Victory Card) -->
+    <section id="screen-win" class="overlay hidden">
+      <div class="card victory-card">
+        <div class="pill-tag success" data-i18n="winTag">✓ LIFTOFF COMPLETE!</div>
+        <div class="victory-emblem-bay">
+          <span class="corner tl"></span>
+          <span class="corner tr"></span>
+          <span class="corner bl"></span>
+          <span class="corner br"></span>
+          <svg viewBox="0 0 120 110" width="96" height="88" aria-label="Nave espacial victoriosa">
+            <defs>
+              <linearGradient id="vic-hull" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#F8FAFC"/>
+                <stop offset="100%" stop-color="#CBD5E1"/>
+              </linearGradient>
+            </defs>
+            <path d="M22 26 L25 32 L31 35 L25 38 L22 44 L19 38 L13 35 L19 32 Z" fill="#FFBE0B"/>
+            <path d="M98 24 L101 30 L107 33 L101 36 L98 42 L95 36 L89 33 L95 30 Z" fill="#FFBE0B"/>
+            <circle cx="34" cy="76" r="2.5" fill="#2EE6A6"/>
+            <circle cx="88" cy="72" r="2.5" fill="#4C8EFF"/>
+            <path d="M24 68 A38 38 0 0 0 96 68" fill="none" stroke="#FFBE0B" stroke-width="3" stroke-linecap="round" stroke-dasharray="6 4"/>
+            <path d="M48 80 L53 98 L58 80 Z" fill="#FFBE0B"/>
+            <path d="M62 80 L67 98 L72 80 Z" fill="#FFBE0B"/>
+            <path d="M40 48 L22 72 L42 75 Z" fill="#3B82F6" stroke="#93C5FD" stroke-width="1.5"/>
+            <path d="M80 48 L98 72 L78 75 Z" fill="#3B82F6" stroke="#93C5FD" stroke-width="1.5"/>
+            <path d="M60 12 C73 24 77 48 75 78 L45 78 C43 48 47 24 60 12 Z" fill="url(#vic-hull)" stroke="#E2E8F0" stroke-width="1.5"/>
+            <path d="M60 12 C65 18 68 24 69 30 L51 30 C52 24 55 18 60 12 Z" fill="#FFBE0B"/>
+            <ellipse cx="60" cy="48" rx="9" ry="12" fill="#2EE6A6" stroke="#D1FAE5" stroke-width="1.5"/>
+            <circle cx="60" cy="49" r="5" fill="#84CC16"/>
+            <circle cx="58.2" cy="48" r="1.2" fill="#0F172A"/>
+            <circle cx="61.8" cy="48" r="1.2" fill="#0F172A"/>
+          </svg>
+        </div>
+        <h2 id="win-title">¡NIVEL 1 SUPERADO!</h2>
+        <div id="win-stars" class="win-stars" aria-label="Estrellas obtenidas">★★★</div>
+        <div class="score-box">
+          <span data-i18n="scoreLabel">Score</span>
+          <strong id="win-score">+155</strong>
+        </div>
+        <div class="actions-stack">
+          <button id="btn-next" class="primary-btn">NEXT LEVEL →</button>
+          <button id="btn-double-score" class="secondary-btn">
+            <span class="ad-chip">AD</span>
+            <span data-i18n="doubleScore">Double Score (×2)</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Dock Full / Timeout Fail Overlay -->
+    <section id="screen-fail" class="overlay hidden">
+      <div class="card">
+        <div id="fail-tag" class="pill-tag danger">MUELLE SATURADO</div>
+        <h2 id="fail-title">¡SIN ESPACIO EN EL MUELLE!</h2>
+        <p id="fail-desc" class="subtitle">Todas las bahías están ocupadas y ninguna coincide con el siguiente pasajero.</p>
+        <div class="actions-stack">
+          <button id="btn-revive-time" class="secondary-btn hidden">
+            <span class="ad-chip">AD</span>
+            <span data-i18n="reviveTime">+30 Seconds & Continue</span>
+          </button>
+          <button id="btn-revive-slot" class="secondary-btn">
+            <span class="ad-chip">AD</span>
+            <span data-i18n="reviveSlot">Unlock +1 Bay & Continue</span>
+          </button>
+          <button id="btn-retry" class="primary-btn" data-i18n="retryLevel">RETRY LEVEL</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Skins Shop Overlay (Stitch Option 1: Hangar Destacado) -->
+    <section id="screen-skins" class="overlay hidden">
+      <div class="card hangar-shop-card">
+        <div class="hangar-header">
+          <div class="hangar-title-group">
+            <button id="btn-close-skins" class="close-btn" aria-label="Cerrar hangar">✕</button>
+            <div>
+              <h2 data-i18n="hangarTitle">SKINS HANGAR</h2>
+              <span class="hangar-sub">STARSHIP JAM</span>
+            </div>
+          </div>
+          <div id="skins-wallet" class="hangar-wallet">★ 0</div>
+        </div>
+
+        <!-- Hero Showcase Bay -->
+        <div class="hero-bay">
+          <div class="hero-meta">
+            <span id="hero-rarity" class="rarity-badge">COMÚN</span>
+            <span id="hero-price" class="price-badge">Gratis</span>
+          </div>
+          <h3 id="hero-name" class="hero-name">Clásica</h3>
+          <p id="hero-desc" class="hero-desc">Lanzadera retro confiable con cabina panorámica.</p>
+
+          <div class="hero-stage">
+            <span class="corner tl"></span>
+            <span class="corner tr"></span>
+            <span class="corner bl"></span>
+            <span class="corner br"></span>
+            <div id="hero-svg-stage" class="hero-svg-wrap"></div>
+          </div>
+
+          <button id="hero-cta" class="hero-cta equip">EQUIPADA</button>
+        </div>
+
+        <!-- Compact 6-Skin Selector Grid -->
+        <div class="selector-head">
+          <span data-i18n="allShips">ALL SHIPS (6)</span>
+          <small data-i18n="tapInspect">Tap to inspect</small>
+        </div>
+        <div id="skins-grid" class="skins-selector-grid"></div>
+      </div>
+    </section>
+
+    <!-- New Mechanic Tutorial Overlay -->
+    <section id="screen-tutorial" class="overlay hidden" role="dialog" aria-modal="true">
+      <div class="card tutorial-card">
+        <div class="pill-tag" data-i18n="newMechanic">NEW MECHANIC</div>
+        <div id="tut-icon-box" class="tut-icon-box">❄</div>
+        <h2 id="tut-title">CRYO-FROZEN SHIPS</h2>
+        <p id="tut-desc" class="subtitle"></p>
+        <button id="btn-tut-ok" class="primary-btn" data-i18n="gotIt">GOT IT!</button>
+      </div>
+    </section>
+
+    <!-- Local Sandbox Ad Simulator (Only shown outside YouTube Playables) -->
+    <section id="screen-ad-sim" class="overlay hidden" role="dialog" aria-modal="true">
+      <div class="card">
+        <div class="pill-tag">MODO PRUEBA LOCAL • YT ADS</div>
+        <h2 id="ad-sim-title">Anuncio Recompensado</h2>
+        <p id="ad-sim-desc" class="subtitle">Simulando SDK oficial de YouTube Playables.</p>
+        <div class="ad-progress-bar">
+          <div id="ad-sim-fill"></div>
+        </div>
+        <div id="ad-sim-timer" class="ad-timer">3s</div>
+        <button id="btn-ad-cancel" class="ghost-btn hidden">Cerrar sin recompensa</button>
+      </div>
+    </section>
+  </div>
+
+  <script type="module" src="js/game.js"></script>
+</body>
+</html>
